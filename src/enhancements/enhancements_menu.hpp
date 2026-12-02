@@ -41,7 +41,7 @@ namespace outrun::enhancements {
 // The window's name on its entry and its title (translated by ui_text).
 constexpr const char* EnhancementsMenuName="ENHANCEMENTS";
 // HdPacks: GRAPHICS > HD PACK's own window (a row per pack, texture_packs.hpp / pack_download.hpp).
-enum class EnhancementsPage : std::uint8_t { Root, Graphics, Camera, Game, Fixes, Controls, Audio, HdPacks, Diagnostics, DiagnosticRendering, DiagnosticPasses, DiagnosticUpdates, DiagnosticResources };
+enum class EnhancementsPage : std::uint8_t { Root, Graphics, Camera, Game, Fixes, Controls, Audio, HdPacks, Cheats, Diagnostics, DiagnosticRendering, DiagnosticPasses, DiagnosticUpdates, DiagnosticResources };
 enum class EnhancementsRow : std::uint8_t {
     Game, Camera, Graphics, Fixes, Back, Reset,
     Vibration, VibrationLevel, ButtonIcons, CustomDeadZone, DirectSteering, HudToggle,
@@ -69,7 +69,7 @@ enum class EnhancementsRow : std::uint8_t {
     DiagResource0, DiagResource1, DiagResource2, DiagResource3, DiagResource4, DiagResource5, DiagResource6, DiagResource7, DiagResource8,
     DiagSceneryOcclusion, DiagVehicleLod, DiagBloomFusion, DiagBloomOnePass, DiagSmallScenery, DiagSmallCars, DiagQueryNewest,
     UnlockCars, UnlockCourses,
-
+    Cheats, DriftAssist, SuperCar,
 };
 // The window's state: Build / Restore are done by its next display (settings_rows.cpp).
 enum class EnhancementsMenuState : std::uint8_t { Closed, Build, Open, Restore };

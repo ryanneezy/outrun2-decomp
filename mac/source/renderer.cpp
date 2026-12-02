@@ -366,6 +366,9 @@ bool mac_renderer_initialize(MacRenderer& renderer,const char* frontend_path,std
 void mac_renderer_set_video(MacRenderer& renderer,unsigned width,unsigned height,bool widescreen,unsigned msaa,bool fxaa){
     auto* r=static_cast<RendererImpl*>(renderer.impl);if(!r)return;
     g_widescreen=widescreen;r->video_width=width;r->video_height=height;r->video_msaa=msaa;r->video_fxaa=fxaa;r->video_pending=true;
+    // 3D resolution only affects the Metal back buffer, not the window size.
+    {auto* dbg=std::fopen((std::string(std::getenv("HOME")?std::getenv("HOME"):".")+"/Library/Application Support/OutRunMac/Saves/video_debug.txt").c_str(),"a");
+    if(dbg){std::fprintf(dbg,"set_video %ux%u wide=%d msaa=%u fxaa=%d\n",width,height,int(widescreen),msaa,int(fxaa));std::fclose(dbg);}}
 }
 bool mac_renderer_metalfx_available(const MacRenderer& renderer){
     const auto* r=static_cast<const RendererImpl*>(renderer.impl);return r&&r->device&&r->device->metalfx_available();

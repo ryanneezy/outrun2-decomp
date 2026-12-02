@@ -75,7 +75,7 @@ bool draw_distance_excluded(std::uint32_t stage,std::uint32_t object,std::uint32
 std::uint32_t scenery_behind_sections();
 #if !OR2_ENHANCEMENTS
 inline std::uint32_t scenery_behind_sections(){return 0u;}
-inline std::uint32_t draw_distance_nodes(std::uint32_t,std::uint32_t,std::uint32_t,std::uint32_t,std::uint32_t,std::uint32_t,const DrawDistanceReader&,std::uint32_t=0,bool=false,std::uint32_t=0){return 0u;}
+inline std::uint32_t draw_distance_nodes(std::uint32_t,std::uint32_t,std::uint32_t,std::uint32_t,std::uint32_t,std::uint32_t,const DrawDistanceReader&,std::uint32_t,bool,std::uint32_t){return 0u;}
 inline bool restore_palm_trial_shore(std::uint32_t){return false;}
 inline bool variant_lead_ins(std::uint32_t){return false;}
 inline void variant_lead_in_nodes(std::uint32_t,std::uint32_t,std::uint32_t,const std::function<void(std::uint16_t)>&){}

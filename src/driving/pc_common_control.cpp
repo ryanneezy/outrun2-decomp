@@ -3,6 +3,7 @@
 #include <algorithm>
 #include "driving/pc_common_control.hpp"
 #include "driving/pc_chassis.hpp"
+#include "enhancements/tweaks.hpp"
 #include "driving/pc_wrecker.hpp"
 #include "driving/pc_wall_response.hpp"
 #include "driving/pc_x87.hpp"
@@ -215,13 +216,16 @@ void slip_angle_ctrl(Bytes event,Bytes work,Bytes params,const SlipAngleInputs& 
     const std::int32_t old_delta=event.i16(0xd48);
     std::int32_t delta=truncf32(divf(i32f(d),coef1));
     delta=delta-old_delta+edi;
-    delta/=4;
+    {const unsigned drift=enhancements::drift_assist();
+    if(drift>=2)delta/=2;else delta/=4;}
     std::int32_t next_delta=old_delta+delta;
     const std::int32_t max_delta=truncf32(params.f32(0x205c));
     if(next_delta<-max_delta)next_delta=-max_delta;else if(next_delta>max_delta)next_delta=max_delta;
     next_delta=low16(next_delta);
-    if(oldi+next_delta<-0x3400)next_delta=-0x3400-oldi;
-    if(oldi+next_delta>0x3400)next_delta=0x3400-oldi;
+    {const unsigned drift=enhancements::drift_assist();
+    const std::int32_t angle_limit=drift>=2?0x1800:(drift?0x1400:0x3400);
+    if(oldi+next_delta<-angle_limit)next_delta=-angle_limit-oldi;
+    if(oldi+next_delta>angle_limit)next_delta=angle_limit-oldi;}
     const std::int16_t new_delta=low16(next_delta);
     const std::int16_t new_angle=low16(oldi+std::int32_t(new_delta));
     event.put16(0xd48,std::uint16_t(new_delta));event.put16(0xd46,std::uint16_t(new_angle));
@@ -258,6 +262,12 @@ void slip_angle_ctrl(Bytes event,Bytes work,Bytes params,const SlipAngleInputs& 
     const float blended=addf(mulf(subf(1.0f,mix),i32f(ebx)),mulf(i32f(edi2),mix));
     event.put16(0xd44,std::uint16_t(low16(truncf32(blended))));
     if(event.u8(0x283)!=0u){event.put16(0xd44,0);event.put16(0xd46,0);}
+    {const unsigned drift=enhancements::drift_assist();
+    if(drift && event.i8(0xd36)>0){
+        const float g=event.f32(0xd38);
+        const float floor=drift>=2?0.96f:0.92f;
+        if(g<floor)event.putf(0xd38,floor);
+    }}
 }
 namespace {
 float x87_vec_length_spilled(Bytes b,std::size_t off){

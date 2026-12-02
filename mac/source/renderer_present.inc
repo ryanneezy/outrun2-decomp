@@ -6,7 +6,12 @@ namespace {
 // else letterboxed in the 1280x720 frame (black bars top and bottom).
 enhancements::FrameLayout frame_shape(RendererImpl& r){
     const auto l=enhancements::frame_layout(r.video_width,r.video_height,g_widescreen,enhancements::output_aspect(),FramebufferWidth,FramebufferHeight);
-    if(l.frame_width!=g_frame_width){g_frame_width=l.frame_width;r.display->set_frame(g_frame_width,FramebufferHeight);}
+    if(l.frame_width!=g_frame_width){g_frame_width=l.frame_width;r.display->set_frame(g_frame_width,FramebufferHeight);
+        auto* dbg=std::fopen((std::string(std::getenv("HOME")?std::getenv("HOME"):".")+"/Library/Application Support/OutRunMac/Saves/video_debug.txt").c_str(),"a");
+        if(dbg){std::fprintf(dbg,"frame_shape: vw=%u vh=%u wide=%d outasp=%.3f fw=%u fh=%u -> frame_w=%u x=%d y=%d w=%d h=%d\n",
+            r.video_width,r.video_height,int(g_widescreen),enhancements::output_aspect(),FramebufferWidth,FramebufferHeight,
+            l.frame_width,l.x,l.y,l.width,l.height);std::fclose(dbg);}
+    }
     return l;
 }
 bool present_frame(RendererImpl& r){

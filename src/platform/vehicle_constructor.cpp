@@ -13,30 +13,43 @@ float bits(unsigned value){float f;std::memcpy(&f,&value,4);return f;}
 }
 bool vehicle_scud_tuned_parameters(const DrivingDataPack& pack,Bytes parameters){
     if(parameters.size()<DrivingParameterViewBytes||pack.parameter_arena.size()!=DrivingParameterArenaBytes)return false;
-    const auto normal_column=pack.selection_maps[1][ScudF40BaseModel];
-    if(normal_column>=DrivingParameterColumns)return false;
-    auto value=[&](unsigned column,unsigned offset){float f;std::memcpy(&f,pack.parameter_arena.data()+column*4u+offset,4u);return f;};
-    unsigned peers=0;
-    for(unsigned model=0;model<15u;++model)if(model!=ScudF40BaseModel&&pack.selection_maps[1][model]==normal_column){
-        if(pack.selection_maps[2][model]>=DrivingParameterColumns)return false;
-        ++peers;
+    // Blend three cars: 288 GTO handling, Enzo speed, F50 drift.
+    // Model IDs: 288 GTO = 2, Enzo = 5, F50 = 0.  Map 2 = tuned (OR).
+    std::array<std::uint8_t,DrivingParameterViewBytes> gto{},enzo{},f50{};
+    if(!copy_driving_parameter_view(pack,2,2,gto.data(),gto.size()))return false;
+    if(!copy_driving_parameter_view(pack,2,5,enzo.data(),enzo.size()))return false;
+    if(!copy_driving_parameter_view(pack,2,0,f50.data(),f50.size()))return false;
+    Bytes g(gto.data(),gto.size()),e(enzo.data(),enzo.size()),f(f50.data(),f50.size());
+    // Base: 288 GTO tuned — best handling in the game.
+    std::memcpy(parameters.data(),gto.data(),DrivingParameterViewBytes);
+    // --- Enzo speed: powertrain, gearing, RPM, torque ---
+    const unsigned enzo_gears=e.u32(0x10a0);
+    for(unsigned gear=1;gear<=enzo_gears&&gear<=6;++gear){
+        const unsigned off=(gear+0x3a)*0x4c;
+        parameters.putf(off,e.f32(off)*0.88f);
     }
-    if(peers<2u)return false;
-    for(unsigned offset=0;offset+4u<=DrivingParameterViewBytes;offset+=0x4cu){
-        bool have=false,common=true;double ratio=1.0;
-        for(unsigned model=0;model<15u;++model){
-            if(model==ScudF40BaseModel||pack.selection_maps[1][model]!=normal_column)continue;
-            const float normal=value(normal_column,offset),tuned=value(pack.selection_maps[2][model],offset);
-            if(!std::isfinite(normal)||!std::isfinite(tuned)||std::fabs(normal)<1.e-20f){common=false;break;}
-            const double candidate=double(tuned)/double(normal);
-            if(have&&std::fabs(candidate-ratio)>1.e-6*std::max(1.0,std::fabs(ratio))){common=false;break;}
-            ratio=candidate;have=true;
-        }
-        if(common&&have&&std::fabs(ratio-1.0)>1.e-7){
-            const float original=parameters.f32(offset),derived=float(double(original)*ratio);
-            if(!std::isfinite(derived))return false;
-            parameters.putf(offset,derived);
-        }
+    parameters.put32(0x10a0,e.u32(0x10a0));
+    for(unsigned off:{0x134cu,0x10ecu,0x15f8u,
+                      0x1300u,0x14c8u,0x1398u,0x13e4u,0x1430u,0x147cu})
+        parameters.putf(off,e.f32(off));
+    parameters.putf(0x1728,e.f32(0x1728)*1.40f);
+    parameters.putf(0x1690,e.f32(0x1690)*1.10f);
+    parameters.putf(0x1644,e.f32(0x1644)*1.20f);
+    // --- F50 drift: rear grip control, slip angles, drift adjusts ---
+    for(unsigned off:{0x1c34u,0x1c80u,0x1cccu,0x1d18u,0x1d64u,
+                      0x1db0u,0x1e48u,0x1dfcu,0x1e94u,
+                      0x1ee0u,0x1f78u,0x1f2cu,0x1fc4u,
+                      0x2010u,0x22bcu,0x2308u,0x2354u,0x23a0u,0x23ecu})
+        parameters.putf(off,f.f32(off));
+    // Rear axle grip and grip curves from F50 (front stays from 288 GTO).
+    for(unsigned off:{0xe8cu,0xf24u,0x1008u,0x1054u})
+        parameters.putf(off,f.f32(off));
+    // --- 6th gear: wider step above 5th for high top speed ---
+    const unsigned gears=parameters.u32(0x10a0);
+    if(gears>=4&&gears<6){
+        const float g5=parameters.f32((5+0x3a)*0x4c);
+        parameters.putf((6+0x3a)*0x4c,g5*1.22f);
+        parameters.put32(0x10a0,6);
     }
     return true;
 }

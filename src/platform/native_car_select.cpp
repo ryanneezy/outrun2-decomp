@@ -100,8 +100,27 @@ bool extra_card(void* user,bool selected){
     marker(15u,selected?0xffdb1014u:0xff747a7du);
     if(!selected)return true;
     // Cover the donor carousel's scrolling road-car names with the custom
-    // entry's caption. Its original F40 logo and statistics remain visible.
-    s.extra_images.push_back({0x42d300u,3u,0x3004du,0xfff3f4f3u,64,355,0,562.f,30.f,4.f});
+    // entry's caption and override the donor F40's statistics display.
+    auto img=[&](unsigned color,int x,int y,float w,float h,float z=4.f){
+        s.extra_images.push_back({0x42d300u,3u,0x3004du,color,x,y,0,w,h,z});};
+    // Cover donor stats, divider and name. Keep narrow to avoid CLASS/OUTRUN.
+    img(0xfff3f4f3u,56,293,430.f,60.f);
+    img(0xfff3f4f3u,56,353,390.f,34.f);
+    // Transmission badges: "6AT" red, "6MT" blue.
+    img(0xffdb1014u,85,298,37.f,15.f);
+    img(0xff3060a0u,130,298,37.f,15.f);
+    frontend_text_draw(fonts->fonts[9],{0.85f,0.85f,0xffffffffu,6u,1u},{89,89,300},"6AT",s.extra_glyphs);
+    frontend_text_draw(fonts->fonts[9],{0.85f,0.85f,0xffffffffu,6u,1u},{134,134,300},"6MT",s.extra_glyphs);
+    // Stat labels.
+    frontend_text_draw(fonts->fonts[9],{0.75f,0.75f,0xff3f474au,6u,1u},{85,85,317},"HANDLING",s.extra_glyphs);
+    frontend_text_draw(fonts->fonts[9],{0.75f,0.75f,0xff3f474au,6u,1u},{220,220,317},"MAX SPEED",s.extra_glyphs);
+    frontend_text_draw(fonts->fonts[9],{0.75f,0.75f,0xff3f474au,6u,1u},{370,370,317},"ACCELERATION",s.extra_glyphs);
+    // Maxed stat dots: 10 red dots per stat.
+    for(int i=0;i<10;++i){
+        img(0xffdb1014u,85+i*11,330,8.f,7.f);
+        img(0xffdb1014u,220+i*11,330,8.f,7.f);
+        img(0xffdb1014u,370+i*11,330,8.f,7.f);
+    }
     // Match the authored carousel name's left edge and vertical alignment.
     return frontend_text_draw(fonts->fonts[9],{1.4f,1.4f,0xff3f474au,6u,1u},
         {69,69,358},ScudF40Name,s.extra_glyphs);

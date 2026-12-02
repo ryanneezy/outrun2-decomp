@@ -276,6 +276,10 @@ const char* transparency_aa_key(TransparencyAa);   // options.ini values: 0, 1
 // online_server: the replacement server's host name; empty when the option is off ("off" / "0").
 const std::string& online_server();
 void set_online_server(const std::string& host);
+unsigned drift_assist();
+void set_drift_assist(unsigned level);
+bool super_car();
+void set_super_car(bool on);
 #else
 // The original game: every tweak off, the PC's values.
 inline const char* tweak_key(Tweak){return "";}
@@ -357,5 +361,9 @@ inline void set_transparency_aa(TransparencyAa){}
 inline const char* transparency_aa_key(TransparencyAa){return "0";}
 inline const std::string& online_server(){static const std::string none;return none;}   // the original server names
 inline void set_online_server(const std::string&){}
+inline unsigned drift_assist(){return 0;}
+inline void set_drift_assist(unsigned){}
+inline bool super_car(){return false;}
+inline void set_super_car(bool){}
 #endif
 }

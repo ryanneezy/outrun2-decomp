@@ -20,7 +20,7 @@ SDL_GameController* controller=nullptr;
 void read_pad(outrun::ps5::PadSample& p){
     using namespace outrun::ps5;
     p=PadSample{};p.connected=true;
-    if(controller&&!SDL_GameControllerGetAttached(controller)){SDL_GameControllerClose(controller);controller=nullptr;}
+    if(controller&&!SDL_GameControllerGetAttached(controller)){auto* old=controller;controller=nullptr;SDL_GameControllerClose(old);}
     if(!controller)for(int i=0;i<SDL_NumJoysticks();++i)if(SDL_IsGameController(i)){controller=SDL_GameControllerOpen(i);
         if(controller){std::fprintf(stderr,"[pad] %s, rumble %s\n",SDL_GameControllerName(controller),SDL_GameControllerHasRumble(controller)?"yes":"no");break;}}
     if(controller){
@@ -80,14 +80,15 @@ bool application_initialize(std::string& error){
     // (it then switches the pad to its enhanced report mode): vibration needs them.
     SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS5_RUMBLE,"1");
     SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS4_RUMBLE,"1");
+    SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS5_PLAYER_LED,"0");
     if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_AUDIO|SDL_INIT_GAMECONTROLLER|SDL_INIT_EVENTS)<0){error=SDL_GetError();return false;}
     initialized=true;running=true;
     outrun::enhancements::set_vibration_output([](float low,float high){   // enhancements/vibration.hpp
-        if(controller)SDL_GameControllerRumble(controller,Uint16(low*65535.f),Uint16(high*65535.f),1000);});
+        auto* c=controller;if(c&&SDL_GameControllerGetAttached(c))SDL_GameControllerRumble(c,Uint16(low*65535.f),Uint16(high*65535.f),1000);});
     outrun::enhancements::dualsense::sdl_hd_start();   // hd_vibration on a DualSense: its actuators
     return true;
 }
-void application_shutdown(){outrun::enhancements::dualsense::sdl_hd_stop();outrun::enhancements::vibration_stop();outrun::enhancements::set_vibration_output({});if(controller)SDL_GameControllerClose(controller);controller=nullptr;if(initialized)SDL_Quit();initialized=false;running=false;}
+void application_shutdown(){outrun::enhancements::dualsense::sdl_hd_stop();outrun::enhancements::vibration_stop();outrun::enhancements::set_vibration_output({});auto* c=controller;controller=nullptr;if(c)SDL_GameControllerClose(c);if(initialized)SDL_Quit();initialized=false;running=false;}
 bool application_running(){return running;}
 void platform_sleep_ns(s64 ns){if(ns>0)std::this_thread::sleep_for(std::chrono::nanoseconds(ns));else std::this_thread::yield();}
 std::string application_home(int argc,char** argv){

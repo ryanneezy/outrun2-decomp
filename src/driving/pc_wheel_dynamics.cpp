@@ -1,5 +1,6 @@
 #include "driving/pc_wheel_dynamics.hpp"
 #include "driving/pc_x87.hpp"
+#include "enhancements/tweaks.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -385,6 +386,11 @@ void copy_physical_work(Bytes e,Bytes w,float reaction_blend_parameter){
     float blend=1.0f-static_cast<float>(e.i8(0xd36))*literal(0x3daaaaab);
     if(0.0f>blend)blend=0.0f;else if(blend>1.0f)blend=1.0f;
     blend=reaction_blend_parameter*blend;
+    {const unsigned da=enhancements::drift_assist();
+    if(e.i8(0xd36)>0 && da){
+        const float floor=da>=2?0.14f:0.08f;
+        if(blend<floor)blend=floor;
+    }}
     for(auto q:embedded_wheels(w)){
         float scalar=q.f32(0xbc)+q.f32(0xb8);
         putv(q,0x7c,scalev(getv(q,0x58),scalar));

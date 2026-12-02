@@ -18,6 +18,7 @@ public:
     // The composed frame's logical size (its shape: the bars on an output of another shape);
     // wider than 16:9 for the 21:9 / 32:9 screens (enhancements/video.hpp).
     void set_frame(unsigned width,unsigned height);
+    void resize_window(unsigned width,unsigned height);
     void clear();
     SDL_Texture* texels(const void* key,platform::MeshPreviewTextureFormat,unsigned w,unsigned h,const std::vector<std::uint8_t>&);
     void quad(const std::array<platform::MeshPreviewVertex,4>&,SDL_Texture*,unsigned,unsigned);

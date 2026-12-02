@@ -1774,8 +1774,12 @@ bool bind_runtime(GameHost& host,pf::NativeRuntimeContext& context,RuntimeBindin
 // ---------------------------------------------------------------- game data
 bool load_game_data(pf::NativeRuntimeContext& context,pf::RetailAssetStore& retail,const std::string& retail_root,GameData& d,
                     const std::function<void(const std::string&)>& status,std::uint32_t& code,const char*& phase,std::string& error){
-    retail.optional_asset_root=home();
-    {std::string message;pf::prepare_scud_f40_archive(retail,message);if(!message.empty())status(message+"\n");}
+    retail.optional_asset_root=retail_root.empty()?home():retail_root;
+    {auto* dbg=std::fopen((home()+"/scud_debug.txt").c_str(),"w");
+    if(dbg){std::fprintf(dbg,"optional_asset_root=%s\n",retail.optional_asset_root.c_str());std::fflush(dbg);
+    std::string message;pf::prepare_scud_f40_archive(retail,message);
+    std::fprintf(dbg,"prepare: %s\n",message.empty()?"(archive already present)":message.c_str());std::fflush(dbg);
+    std::fclose(dbg);}}
     const auto fail=[&](std::uint32_t c,const char* p){code=c;phase=p;return false;};
     d.metadata_path="OR2006C2C.EXE/event+mode tables";
     if(!pf::parse_event_metadata(pf::EmbeddedEventMetadata,pf::EmbeddedEventMetadataSize,context,&error))return fail(3u,"embedded-metadata");
@@ -1790,6 +1794,8 @@ bool load_game_data(pf::NativeRuntimeContext& context,pf::RetailAssetStore& reta
 
     if(!pf::native_runtime_attach_retail_assets(context,retail)){
         error="retail loader core resources are incomplete";return fail(7u,"retail-loader");}
+    {auto* dbg=std::fopen((home()+"/scud_debug.txt").c_str(),"a");
+    if(dbg){std::fprintf(dbg,"scud_f40_available=%d\n",int(context.vehicle_creation.scud_f40_available));std::fclose(dbg);}}
     d.loader_assets_path="retail:"+retail_root;
 
     {std::vector<std::uint8_t> csc,pack;

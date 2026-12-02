@@ -1,6 +1,7 @@
 #include <cstdio>
 #include "driving/pc_driving.hpp"
 #include "driving/pc_x87.hpp"
+#include "enhancements/tweaks.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -164,7 +165,9 @@ void engine_torque(Bytes e,Bytes p,const Tables& tables){
     e.putf(0x2a0,limiter);
     const float idle=p.f32(0x15f8)>=rpm?engine_friction(e,p,tables,p.f32(0x15f8))*2.0f:0.0f;
     e.putf(0x220,idle);
-    float out=idle+torque;out=out-friction;e.putf(0x214,out);
+    float out=idle+torque;out=out-friction;
+    if(enhancements::super_car()&&out>0.0f)out*=1.5f;
+    e.putf(0x214,out);
 }
 // PC 0x502070. x87 chain: two FCOS products (first spilled), FABS, FMUL 0.5,
 // ratio product/quotient, single final f32 store.

@@ -47,7 +47,7 @@ constexpr TweakRow TweakRows[]{
     {Row::HideOnlineText,Tweak::HideOnlineText},{Row::Holly2,Tweak::HollyCourse2},{Row::CdTitle,Tweak::CdSwitcherTitle},
     {Row::CdShuffle,Tweak::CdSwitcherShuffle},{Row::Upnp,Tweak::Upnp},{Row::ServerNotices,Tweak::ServerNotifications},{Row::OnlineChat,Tweak::OnlineChat}};
 // The root page's groups, in their order.
-constexpr Page RootPages[]{Page::Graphics,Page::Camera,Page::Game,Page::Fixes};
+constexpr Page RootPages[]{Page::Graphics,Page::Camera,Page::Game,Page::Fixes,Page::Cheats};
 const TweakRow* tweak_row(Row r){for(const auto& t:TweakRows)if(t.row==r)return &t;return nullptr;}
 void save(const char* key,const std::string& value){
     const auto& path=tweaks_options_path();
@@ -169,6 +169,7 @@ const char* enhancements_row_label(Row r){
     case Row::CustomMusic:return "CUSTOM MUSIC";
     case Row::OutRunMiles:return "OUTRUN MILES";case Row::NoTimer:return "NO TIMER";case Row::C2cManual:return "C2C MANUAL GEARS";
     case Row::UnlockCars:return "I WANT ALL CARS";case Row::UnlockCourses:return "I WANT ALL COURSES";
+    case Row::Cheats:return "CHEATS";case Row::DriftAssist:return "DRIFT ASSIST";case Row::SuperCar:return "SUPER CAR";
     case Row::HideOnlineText:return "HIDE ONLINE TEXT";case Row::Holly2:return "ADD HOLLY 2 MISSIONS";
     case Row::Upnp:return "UPNP";case Row::ServerNotices:return "ONLINE NOTICES";case Row::OnlineChat:return "ONLINE CHAT";
     case Row::CdTitle:return "CD TITLE";case Row::CdShuffle:return "CD SHUFFLE";
@@ -181,7 +182,7 @@ const char* enhancements_row_label(Row r){
 std::vector<Row> enhancements_rows(Page p,bool race){
     std::vector<Row> r;
     switch(p){
-    case Page::Root:r={Row::Graphics,Row::Camera,Row::Game,Row::Fixes};break;   // RootPages
+    case Page::Root:r={Row::Graphics,Row::Camera,Row::Game,Row::Fixes,Row::Cheats};break;   // RootPages
     case Page::Diagnostics:if(gd::Built&&race)r={Row::DiagPreset,Row::DiagProfile,Row::DiagTiming,Row::DiagRendering,Row::DiagPasses,Row::DiagUpdates,Row::DiagResources,Row::DiagReport};break;
     case Page::DiagnosticRendering:if(gd::Built&&race)r={Row::DiagWorld,Row::DiagSky,Row::DiagPlayer,Row::DiagTraffic,Row::DiagObjects,Row::DiagParticles,Row::DiagHud};break;
     case Page::DiagnosticPasses:if(gd::Built&&race)r={Row::DiagRender,Row::DiagGpuDraws,Row::DiagComposite,Row::DiagShadows,Row::DiagReflections,Row::DiagBloom,Row::DiagCourseEffects,Row::DiagCourseShadow,Row::DiagCourseSun,Row::DiagCourseRain,Row::DiagCourseHeadlights,Row::DiagSceneryOcclusion,Row::DiagVehicleLod,Row::DiagBloomFusion,Row::DiagBloomOnePass,Row::DiagSmallScenery,Row::DiagSmallCars,Row::DiagQueryNewest};break;
@@ -216,6 +217,7 @@ std::vector<Row> enhancements_rows(Page p,bool race){
         if(vibration_row_available())r.insert(r.end(),{Row::Vibration,Row::VibrationLevel});
         r.insert(r.end(),{Row::ButtonIcons,Row::Horn});break;
     case Page::Audio:r={Row::CustomMusic,Row::CdSwitcher,Row::CdTitle,Row::CdShuffle};break;   // the game's AUDIO window
+    case Page::Cheats:r={Row::DriftAssist,Row::SuperCar,Row::NoTimer,Row::UnlockCars,Row::UnlockCourses};break;
     }
     // RESET (L1 / F1) and BACK are the window's buttons (settings_rows.cpp menu_build), not rows.
     return r;
@@ -269,6 +271,7 @@ std::vector<std::string> enhancements_page_keys(Page p){
     case Page::Controls:return {"steering_dead_zone","steering_curve_bypass","vibration","vibration_strength",
                                 "button_icons","allow_horn"};
     case Page::Audio:return {"music_wav","cd_switcher","cd_switcher_title","cd_switcher_shuffle"};
+    case Page::Cheats:return {"drift_assist","super_car","disable_countdown_timer","unlock_all_cars","unlock_all_courses"};
     default:return {};
     }
 }
@@ -289,6 +292,8 @@ std::vector<std::string> enhancements_row_keys(Row r){
     case Row::CustomDeadZone:return {"steering_dead_zone"};
     case Row::ButtonIcons:return {"button_icons"};
     case Row::HdPack:return {"hd_pack"};
+    case Row::DriftAssist:return {"drift_assist"};
+    case Row::SuperCar:return {"super_car"};
     default:if(const auto* t=tweak_row(r))return {tweak_key(t->tweak)};return {};
     }
 }
@@ -362,6 +367,8 @@ std::vector<std::string> enhancements_choices(Row r,int& index){
         index=xbox_lighting_requested()?1:0;return {"PC","Arcade"};
     }
     if(r==Row::SkyGlow||r==Row::ArcadeHud){index=tweak_on(r==Row::SkyGlow?Tweak::SkyGlow:Tweak::ArcadeHud)?1:0;return {"PC","Arcade"};}
+    if(r==Row::DriftAssist){index=int(drift_assist());return {"Off","Low","Auto"};}
+    if(r==Row::SuperCar){index=super_car()?1:0;return {"Off","On"};}
     if(r==Row::NoTimer){index=!tweak_on(Tweak::NoCountdown)?0:countdown_hidden()?2:1;return {"Off","Frozen","Hidden"};}
     if(const auto* t=tweak_row(r)){index=tweak_on(t->tweak)?1:0;return {"Off","On"};}
     switch(r){
@@ -504,6 +511,8 @@ bool enhancements_step(Row r,bool next){
     }
     if(r==Row::GlowStrength){set_glow_strength(unsigned(to)*25u);save("glow_strength",std::to_string(unsigned(to)*25u));return true;}
     if(r==Row::SmallObjects){set_small_object_range(unsigned(to));save("small_object_range",std::to_string(to));return true;}
+    if(r==Row::DriftAssist){set_drift_assist(unsigned(to));save("drift_assist",std::to_string(to));return true;}
+    if(r==Row::SuperCar){set_super_car(to!=0);save("super_car",to?"1":"0");return true;}
     if(r==Row::SkyGlow)set_sky_glow_fast(false);
     if(r==Row::NoTimer){
         set_tweak(Tweak::NoCountdown,to!=0);set_countdown_hidden(to==2);
@@ -629,6 +638,7 @@ std::optional<bool> enhancements_menu_action(std::size_t row,std::uint32_t actio
         case Row::Camera:open(Page::Camera,0);return sound();
         case Row::Graphics:open(Page::Graphics,0);return sound();
         case Row::Fixes:open(Page::Fixes,0);return sound();
+        case Row::Cheats:open(Page::Cheats,0);return sound();
         case Row::Back:back();return sound();
         case Row::HdPack:if(enhancements_row_unavailable(r))return true;open(Page::HdPacks,0);return sound();
         case Row::EditView:   // the CUSTOM VIEW editor takes the window; it returns to SETTINGS

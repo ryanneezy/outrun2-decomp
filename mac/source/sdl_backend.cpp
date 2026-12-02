@@ -62,6 +62,23 @@ void SdlDisplay::set_frame(unsigned w,unsigned h){
     if(w==width_&&h==height_)return;
     width_=w;height_=h;require_sdl(SDL_RenderSetLogicalSize(renderer_,int(w),int(h))==0);
 }
+void SdlDisplay::resize_window(unsigned w,unsigned h){
+    if(!window_||!w||!h)return;
+    // Size the window to 16:9 (the SDL logical frame ratio) at a scale derived
+    // from the 3D resolution, capped to 85 % of the display so it stays usable.
+    const float aspect=16.f/9.f;
+    int dw=0,dh=0;
+    SDL_DisplayMode mode{};
+    if(SDL_GetDesktopDisplayMode(SDL_GetWindowDisplayIndex(window_),&mode)==0&&mode.w>0&&mode.h>0){dw=mode.w;dh=mode.h;}
+    int target_h=int(h>w/aspect?w/aspect:h);
+    int target_w=int(target_h*aspect);
+    if(dw>0&&dh>0){
+        const int max_w=dw*85/100,max_h=dh*85/100;
+        if(target_w>max_w){target_w=max_w;target_h=int(target_w/aspect);}
+        if(target_h>max_h){target_h=max_h;target_w=int(target_h*aspect);}
+    }
+    if(target_w>0&&target_h>0)SDL_SetWindowSize(window_,target_w,target_h);
+}
 void SdlDisplay::clear(){require_sdl(SDL_SetRenderDrawColor(renderer_,0,0,0,255)==0);require_sdl(SDL_RenderClear(renderer_)==0);}
 SDL_Texture* SdlDisplay::upload(const void* key,const std::uint8_t* pixels,unsigned w,unsigned h,bool update){
     if(!pixels||!w||!h)throw std::runtime_error("invalid display texture");

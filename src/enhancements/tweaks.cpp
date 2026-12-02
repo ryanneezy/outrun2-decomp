@@ -60,6 +60,8 @@ bool parse_bool(const std::string& v,bool& out){
 float g_shadow_scale=1.f;
 bool g_sky_glow_fast=false;   // sky_glow=fast
 bool g_countdown_hidden=false;   // disable_countdown_timer=hide
+unsigned g_drift_assist=0;       // 0=off, 1=low, 2=auto
+bool g_super_car=false;
 constexpr GlowQuality DefaultGlowQuality=OnSwitch?GlowQuality::Medium:GlowQuality::High;   // Switch: Medium (user 2026-12-01)
 GlowQuality g_glow_quality=DefaultGlowQuality;
 bool parse_glow_quality(const std::string& value,GlowQuality& quality){
@@ -328,6 +330,8 @@ void tweaks_reset(const std::vector<std::string>& keys){
         else if(key==TransparencyKey){g_transparency=transparency_aa_default();out.push_back({key,transparency_aa_key(g_transparency)});}
         else if(key=="button_icons"){set_button_icons_option(-1);out.push_back({key,"auto"});}
         else if(key=="hd_pack"){texture_packs_select("load");out.push_back({key,"load"});}
+        else if(key=="drift_assist"){g_drift_assist=0;out.push_back({key,"0"});}
+        else if(key=="super_car"){g_super_car=false;out.push_back({key,"0"});}
         else for(const auto& k:CustomKeys)if(key==k.key){
             static constexpr float Defaults[]{2.f,5.5f,0.f,80.f};   // HEIGHT, DISTANCE, ANGLE, FOV (key_lines)
             const float v=Defaults[std::size_t(k.row)];custom_view_value(k.row)=v;out.push_back({key,custom_number(v)});
@@ -372,6 +376,8 @@ void tweaks_load(const std::string& options_path){
         if(key==LodBiasKey)(void)parse_lod_bias(line.substr(eq+1),g_lod_bias);
         if(key==DebugCourseKey)(void)parse_debug_course(line.substr(eq+1),g_debug_course);
         for(const auto& k:CustomKeys)if(key==k.key)(void)parse_custom(k.row,line.substr(eq+1),custom_view_value(k.row));
+        if(key=="drift_assist"){const auto v=trim(line.substr(eq+1));if(v=="0"||v=="off")g_drift_assist=0;else if(v=="1"||v=="low")g_drift_assist=1;else if(v=="2"||v=="auto")g_drift_assist=2;}
+        if(key=="super_car")(void)parse_value("super_car",line.substr(eq+1),g_super_car);
         if(key=="custom_view_start")(void)parse_value("custom_view_start",line.substr(eq+1),g_camera_views.start_custom);
         if(key=="cd_switcher_next_key")(void)parse_key_name(trim(line.substr(eq+1)),cd_switcher_keys().next);
         if(key=="cd_switcher_prev_key")(void)parse_key_name(trim(line.substr(eq+1)),cd_switcher_keys().prev);
@@ -418,6 +424,8 @@ bool is_tweak_option(const std::string& key,const std::string& value){
      CdSwitcherPad cp;if(key=="cd_switcher_pad")return parse_cd_switcher_pad(trim(value),cp);}
     {int f;if(key=="button_icons")return parse_button_icons(value,f);}
     if(key=="hd_pack")return parse_hd_pack(value,h);
+    if(key=="drift_assist"){const auto v=trim(value);return v=="0"||v=="off"||v=="1"||v=="low"||v=="2"||v=="auto";}
+    if(key=="super_car"){bool on;return parse_value("super_car",value,on);}
     return false;
 }
 const std::string& online_server(){return g_online_server;}
@@ -457,6 +465,10 @@ const char* glow_quality_key(GlowQuality quality){
 }
 void set_arcade_sun_style(bool on){g_arcade_sun_style=on;}
 bool arcade_sun_style(){return g_arcade_sun_style;}
+unsigned drift_assist(){return g_drift_assist;}
+void set_drift_assist(unsigned level){g_drift_assist=level>2?2:level;}
+bool super_car(){return g_super_car;}
+void set_super_car(bool on){g_super_car=on;}
 unsigned sun_strength(){return g_sun_strength;}
 unsigned small_object_range(){return g_small_object_range;}
 void set_small_object_range(unsigned n){if(n<=2u)g_small_object_range=n;}
@@ -660,6 +672,8 @@ std::vector<KeyLine> key_lines(){
         {"transparency_supersampling","Smooth edges on see-through textures with MSAA: 1 or 0 (0: off, as the PC).",aa==TransparencyAa::Off?"1":transparency_aa_key(aa),aa!=TransparencyAa::Off},
         {"online_server","Online server (off: the original servers, now closed).",OnlineServerDefault,true},
         {"hd_pack","HD texture pack: load (textures/load), a folder name of packs/ (each pack's own tree inside), or off (the PC textures).","load",true},
+        {"drift_assist","Drift assist: 0 (off), 1 (low: tighter slip angle, grip floor 0.92) or 2 (auto: tighter slip angle, faster damping, grip floor 0.96).","0",false},
+        {"super_car","Boost the car's acceleration (0: normal).","0",false},
     };
 }
 constexpr const char* TweaksHeader="# ---- Port enhancements (tweaks). 0 or off = the original PC game. A line starting with # is off: remove the # to turn it on.";
