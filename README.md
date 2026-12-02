@@ -15,6 +15,40 @@ This repository holds code only. **It contains no game data and no part of
 the original executable.** To play, you need your own copy of the game
 (Steam version).
 
+## Fork changes (macOS)
+
+This fork adds the following on the `mac-work` branch:
+
+### Scud Race F40 GTE
+
+A hidden bonus car based on the Scud Race Ferrari F40 GTE, with driving
+physics blended from three donor cars:
+
+- **288 GTO OR** — full handling base (steering, cornering, front grip)
+- **Enzo OR** — powertrain (gear ratios, torque, RPM, top speed), boosted
+  12% shorter gears and 40% more torque for stronger acceleration
+- **F50 OR** — drift system (rear grip control, slip angles, rear tyre
+  behaviour)
+
+A 6th gear is extrapolated from the Enzo's 5th for extended top speed.
+The car select screen shows a custom overlay with 6AT / 6MT transmission
+badges, maxed stat dots, and the "F40 GTE SCUD RACE" name.
+
+### macOS controller fixes
+
+- **DualSense disconnect crash fix** — the game no longer crashes when a
+  PS5 controller is unplugged mid-game (race condition between the rumble
+  callback and controller close).
+- **Player LED disabled** — the small white player-index LEDs below the
+  DualSense touchpad are turned off.
+
+### macOS display
+
+- **No black bars** — the window no longer resizes to a slightly off-aspect
+  ratio when the 3D resolution changes, eliminating left/right black bars.
+
+---
+
 ## What you need from your game
 
 - The folder of your OutRun 2006: Coast 2 Coast installation (Steam).
